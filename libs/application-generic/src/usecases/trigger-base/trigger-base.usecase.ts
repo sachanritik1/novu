@@ -61,6 +61,9 @@ export abstract class TriggerBase {
           await this.subscriberProcessQueueService.addBulk(chunk);
         } catch (error) {
           this.logger.warn({ err: error }, 'Failed to add jobs to queue');
+
+          // A chunk that never reached the queue sends nothing, so it must not count toward usage.
+          return;
         }
 
         if (!chunk[0].data.incrementUsageInWorker) {

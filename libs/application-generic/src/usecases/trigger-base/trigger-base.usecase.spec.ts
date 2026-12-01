@@ -83,6 +83,18 @@ describe('TriggerBase', () => {
         [USAGE_KEY, 1],
       ]);
     });
+
+    it('should not increment the usage counter for a chunk that failed to enqueue', async () => {
+      const { trigger, subscriberProcessQueueService, cacheService, logger } = buildTrigger();
+      const error = new Error('queue unavailable');
+      subscriberProcessQueueService.addBulk.mockRejectedValueOnce(error).mockResolvedValueOnce(undefined);
+
+      await trigger.send(buildCommand(), buildSubscribers(3));
+
+      expect(subscriberProcessQueueService.addBulk).toHaveBeenCalledTimes(2);
+      expect(logger.warn).toHaveBeenCalledWith({ err: error }, 'Failed to add jobs to queue');
+      expect(cacheService.incrIfExistsAtomic.mock.calls).toEqual([[USAGE_KEY, 1]]);
+    });
   });
 
   describe('when the worker usage increment flag is on', () => {
